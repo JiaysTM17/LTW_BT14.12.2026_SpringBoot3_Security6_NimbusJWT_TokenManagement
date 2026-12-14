@@ -169,12 +169,15 @@ Cập nhật thông tin kết nối trong `src/main/resources/application-mysql.
 
 ## 7. Kiểm thử tự động (Integration Tests)
 
-Bộ kiểm thử `JwtSpringboot3ApplicationTests` sử dụng `MockMvc` + H2 in-memory kiểm tra toàn bộ 5 kịch bản cốt lõi:
+Bộ kiểm thử `JwtSpringboot3ApplicationTests` sử dụng `MockMvc` + H2 in-memory kiểm tra toàn bộ 8 kịch bản cốt lõi:
 1. Đăng ký, đăng nhập bằng Nimbus JWT và truy cập `/users/me`.
 2. Từ chối JWT giả mạo / sai chữ ký với HTTP `401 Unauthorized`.
 3. `POST /auth/refresh` thực hiện Token Rotation và chặn tái sử dụng `refreshToken` cũ.
 4. `POST /auth/logout` thu hồi token trong Database và chặn truy cập tiếp theo.
 5. `POST /auth/revoke-all` vô hiệu hóa toàn bộ phiên đăng nhập của người dùng.
+6. `POST /auth/revoke` thu hồi 1 token theo `tokenId` và chặn thu hồi chéo tài khoản (`403 Forbidden`).
+7. Trả về `409 Conflict` khi đăng ký trùng email và `401 Unauthorized` khi sai mật khẩu.
+8. Kiểm tra render giao diện Thymeleaf (`/login`, `/user/profile`), tài nguyên tĩnh và `/v3/api-docs` (`200 OK`).
 
 Chạy kiểm thử:
 
@@ -182,4 +185,4 @@ Chạy kiểm thử:
 .\mvnw.cmd test
 ```
 
-Kết quả: `Tests run: 5, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).
+Kết quả: `Tests run: 8, Failures: 0, Errors: 0, Skipped: 0` (`BUILD SUCCESS`).

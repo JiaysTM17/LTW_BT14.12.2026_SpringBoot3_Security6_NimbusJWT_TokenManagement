@@ -25,10 +25,10 @@ public class Token {
     @Column(nullable = false, unique = true, length = 64)
     private String jti;
 
-    @Column(nullable = false, unique = true, length = 1000)
+    @Column(nullable = false, unique = true, length = 512)
     private String token;
 
-    @Column(name = "refresh_token", nullable = false, unique = true, length = 1000)
+    @Column(name = "refresh_token", nullable = false, unique = true, length = 512)
     private String refreshToken;
 
     @Enumerated(EnumType.STRING)

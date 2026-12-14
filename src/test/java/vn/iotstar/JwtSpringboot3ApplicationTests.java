@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import vn.iotstar.models.LoginUserModel;
 import vn.iotstar.models.RefreshTokenRequest;
 import vn.iotstar.models.RegisterUserModel;
+import vn.iotstar.models.RevokeTokenRequest;
 import vn.iotstar.repository.TokenRepository;
 import vn.iotstar.repository.UserRepository;
 
@@ -185,5 +186,66 @@ class JwtSpringboot3ApplicationTests {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/users/me").header("Authorization", "Bearer " + token2))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("6. Revoke single token by tokenId and prevent cross-user revocation")
+    void shouldRevokeSingleTokenByIdAndPreventCrossUserRevoke() throws Exception {
+        JsonNode userA = signupAndLogin("usera@hcmute.edu.vn", "123456", "User A");
+        JsonNode userB = signupAndLogin("userb@hcmute.edu.vn", "123456", "User B");
+
+        String tokenA = userA.get("token").asText();
+        String tokenB = userB.get("token").asText();
+
+        MvcResult tokensRes = mockMvc.perform(get("/users/tokens")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andReturn();
+        Long tokenAId = objectMapper.readTree(tokensRes.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        // User B must not be able to revoke User A's token
+        mockMvc.perform(post("/auth/revoke")
+                        .header("Authorization", "Bearer " + tokenB)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RevokeTokenRequest(tokenAId, null, null))))
+                .andExpect(status().isForbidden());
+
+        // User A revokes own token by ID
+        mockMvc.perform(post("/auth/revoke")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RevokeTokenRequest(tokenAId, null, null))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/users/me").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("7. Duplicate email returns 409 Conflict and wrong password returns 401")
+    void shouldHandleDuplicateEmailAndBadCredentials() throws Exception {
+        signupAndLogin("dup@hcmute.edu.vn", "123456", "Original User");
+
+        RegisterUserModel duplicate = new RegisterUserModel("dup@hcmute.edu.vn", "123456", "Duplicate User", null);
+        mockMvc.perform(post("/auth/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(duplicate)))
+                .andExpect(status().isConflict());
+
+        LoginUserModel badPass = new LoginUserModel("dup@hcmute.edu.vn", "wrongpass");
+        mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(badPass)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("8. Thymeleaf views, static assets, and OpenAPI docs return 200 OK")
+    void shouldRenderWebViewsAndStaticAssets() throws Exception {
+        mockMvc.perform(get("/login")).andExpect(status().isOk());
+        mockMvc.perform(get("/user/profile")).andExpect(status().isOk());
+        mockMvc.perform(get("/js/mainjs.js")).andExpect(status().isOk());
+        mockMvc.perform(get("/images/default-avatar.svg")).andExpect(status().isOk());
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
     }
 }
