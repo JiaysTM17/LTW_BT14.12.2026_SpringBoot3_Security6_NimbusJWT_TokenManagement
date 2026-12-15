@@ -119,8 +119,10 @@ public class JwtService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final JWTClaimsSet claims = parseAndVerifyClaims(token);
         final String username = claims.getSubject();
+        final Object tokenType = claims.getClaim("token_type");
         return username != null
                 && username.equals(userDetails.getUsername())
+                && "access".equals(tokenType)
                 && !isTokenExpired(claims);
     }
 

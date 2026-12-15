@@ -88,6 +88,12 @@ class JwtSpringboot3ApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("trungnh@hcmute.edu.vn"))
                 .andExpect(jsonPath("$.fullName").value("Nguyễn Hữu Trung"));
+
+        // Refresh token must NOT be accepted as an access Bearer token
+        String refreshToken = loginJson.get("refreshToken").asText();
+        mockMvc.perform(get("/users/me")
+                        .header("Authorization", "Bearer " + refreshToken))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -112,7 +112,10 @@ $(document).ready(function () {
             success: function () {
                 showAlert("#authAlert", "Đăng ký thành công! Vui lòng đăng nhập.", "success");
                 $("#email").val($("#regEmail").val());
-                $("#login-tab").tab("show");
+                var loginTabEl = document.getElementById("login-tab");
+                if (loginTabEl && typeof bootstrap !== "undefined") {
+                    bootstrap.Tab.getOrCreateInstance(loginTabEl).show();
+                }
             },
             error: function (e) {
                 var msg = (e.responseJSON && (e.responseJSON.detail || e.responseJSON.description))
@@ -147,6 +150,18 @@ $(document).ready(function () {
                 showAlert("#authAlert", msg, "danger");
             }
         });
+    });
+
+    // Support Enter key in login & signup forms
+    $("#loginForm").on("keypress", "input", function (e) {
+        if (e.which === 13) {
+            $("#Login").click();
+        }
+    });
+    $("#signupForm").on("keypress", "input", function (e) {
+        if (e.which === 13) {
+            $("#Signup").click();
+        }
     });
 
     // Refresh Token (Token Rotation)
